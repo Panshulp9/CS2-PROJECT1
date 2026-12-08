@@ -1,72 +1,123 @@
+import javax.swing.*;
+import javax.swing.border.Border;
+import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.URL;
 import java.net.URLConnection;
 import java.util.Scanner;
+import java.util.ArrayList;
 
 public class HtmlRead {
+    JFrame frame;
+    JTextField urlInput;
+    JTextField filterInput;
+    JTextArea output;
+
+    ArrayList<String> allLinks = new ArrayList<String>();
 
     public static void main(String[] args) {
         HtmlRead html = new HtmlRead();
     }
 
     public HtmlRead() {
-        Scanner yourLink = new Scanner(System.in);
-        String answer = "yes";
+        frame = new JFrame("HTML link reader");
+        frame.setSize(800,600);
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.setLayout(new BorderLayout());
+        JPanel topPanel = new JPanel(new GridLayout(2,2));
 
-        while (answer.equalsIgnoreCase("yes")) {
-            System.out.println("What link would you like to do? (ONLY URL)"); //put in your link
-            String chosenLink = yourLink.nextLine();
+        topPanel.add(new JLabel("Enter URL: "));
+        urlInput = new JTextField();
+        topPanel.add(urlInput);
 
-            Scanner newfilter = new Scanner(System.in);
-            System.out.println("What word would you like to filter by?"); //asks for the filter you want
-            String filter = yourLink.nextLine();
-            try {
-                System.out.println();
-                System.out.print("hello \n");
-                URL url = new URL(chosenLink);
+        topPanel.add(new JLabel("Search Word"));
+        filterInput = new JTextField();
+        topPanel.add(filterInput);
 
-                URLConnection urlc = url.openConnection();
+        frame.add(topPanel, BorderLayout.NORTH);
 
-                urlc.setRequestProperty("User-Agent", "Mozilla 5.0 (Windows; U; " + "Windows NT 5.1; en-US; rv:1.8.0.11) ");
+        output = new JTextArea();
+        output.setEditable(false);
+
+        JScrollPane scroll = new JScrollPane(output);
+        frame.add(scroll, BorderLayout.CENTER);
+
+        JPanel buttonPanel = new JPanel();
+
+        JButton enterButton = new JButton("Enter");
+        JButton deleteButton = new JButton("Delete");
+        JButton submitButton = new JButton("Submit");
+
+        buttonPanel.add(enterButton);
+        buttonPanel.add(deleteButton);
+        buttonPanel.add(submitButton);
+        frame.add(buttonPanel, BorderLayout.SOUTH);
+
+        enterButton.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                readLinks();
+            }
+        });
+
+        deleteButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                output.setText("");
+                urlInput.setText("");
+                filterInput.setText("");
+                allLinks.clear();               //https://www.geeksforgeeks.org/java/list-clear-method-in-java-with-examples/
+            }
+        });
+        submitButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                output.setText(urlInput.getText());
+            }
+        });
 
 
-                BufferedReader reader = new BufferedReader(
-                        new InputStreamReader(urlc.getInputStream())
-                );
+        frame.setVisible(true);
+    }
 
-
-                String line;
-                int x = 0;
-                System.out.println(reader);
-                while ((line = reader.readLine()) != null) {
-                    int startIndex = line.indexOf("href="); //reads the href which has the link rather than https
-                    while (startIndex != -1) {
-                        int firstQuote = line.indexOf('"', startIndex); //reads the quotation at the beginning of the other links
-                        int secondQuote = line.indexOf('"', firstQuote + 1); //reads the last quotation and goes to the index of first quote
-                        if (firstQuote != -1 && secondQuote != -1) { //completes all the incomplete URLs
-                            String link = line.substring(firstQuote + 1, secondQuote);
-                            URL completeURL = new URL(url, link); //https://www.geeksforgeeks.org/java/url-class-java-examples/
-                            if (completeURL.toString().contains(filter)) {  //https://www.geeksforgeeks.org/java/string-tostring-method-in-java/
-                                System.out.println(completeURL); //checks for all the links with the word you want
-                            }
-                            x++; //counts the amount of links printed
-                        }
-                        startIndex = line.indexOf("href=", secondQuote + 1);
-
+    public void readLinks(){
+        String chosenLink = urlInput.getText();
+        output.setText("");
+        allLinks.clear();
+        try{
+            URL url = new URL(chosenLink);
+            URLConnection urlc = url.openConnection();
+            urlc.addRequestProperty("User-Agent", "Mozilla 5.0 (Windows; U;" + "Windows NT 5.1; en-US; rv:1.8.0.11) ");
+            BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(urlc.getInputStream())
+            );
+            String line;
+            while ((line = reader.readLine()) != null) {
+                int startIndex = line.indexOf("href='");
+                while (startIndex != -1) {
+                    int firstQuote = line.indexOf('\'', startIndex);
+                    int secondQuote = line.indexOf('\'', firstQuote + 1);
+                    if (firstQuote != -1 && secondQuote != -1) {
+                        String link = line.substring(firstQuote + 1, secondQuote);
+                        URL completeURL = new URL(url, link);
+                        allLinks.add(completeURL.toString());
+                        startIndex = line.indexOf("href='", secondQuote + 1);
                     }
-
                 }
                 reader.close();
-                System.out.println(x);
-            } catch (Exception ex) {
-                System.out.println(ex);
+                for (String link : allLinks) {
+                    output.append(link + "\n");
+                }
+                output.append("\nTotal links: " + allLinks.size());
+
             }
-
-            System.out.println("Would you like to enter another URL? (yes/no)"); //asks if you want another
-            answer = yourLink.nextLine();
-
+        }
+        catch (Exception ex){
+            output.setText("Error: " + ex);
         }
     }
+
 
 }
